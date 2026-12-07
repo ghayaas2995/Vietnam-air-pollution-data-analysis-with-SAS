@@ -1,0 +1,41 @@
+                                                   The Jenner System                17:02 Monday, December 7, 2026     1
+
+                                                   The REG Procedure
+                                                     Model: AQI_hat                                                     
+                                                Dependent Variable: AQI                                                 
+
+                                         Number of Observations Read        31
+                                         Number of Observations Used        31
+
+                                                  Analysis of Variance                        
+
+                                                      Sum of       Mean
+                          Source                 DF    Squares      Square   F Value    Pr > F
+                          ---------------  --------  ---------  ----------  --------  --------
+                          Model                   5      11732  2346.42258    115.28    <.0001
+                          Error                  25  508.85486    20.35419                    
+                          Corrected Total        30      12241                                
+
+                               Root MSE             4.51156    R-Square            0.9584
+                               Dependent Mean     110.03226    Adj R-Sq            0.9501
+                               Coeff Var            4.10022
+
+                                                  Parameter Estimates                          
+
+                         Variable              DF  Estimate  Standard Error   t Value  Pr > |t|
+                         --------------  --------  --------  --------------  --------  --------
+                         Intercept              1  81.56269        28.39681      2.87    0.0082
+                         Raw_Conc_              1  -0.10236         1.02235     -0.10    0.9210
+                         NowCast_Conc_          1   1.84312         1.03226      1.79    0.0863
+                         Avg_Temp               1  -1.92930         1.10564     -1.74    0.0933
+                         Avg_Visibility         1   1.53985         1.12962      1.36    0.1850
+                         Avg_Windspeed          1  -0.54541         0.60235     -0.91    0.3739
+
+                                                   The Jenner System                17:02 Monday, December 7, 2026     2
+
+                                                                        Now
+                                                             Raw_      Cast_                  Avg_         Avg_
+ Obs   _MODEL_   _TYPE_   _DEPVAR_    _RMSE_   Intercept     Conc_     Conc_    Avg_Temp   Visibility   Windspeed   AQI
+
+  1    AQI_hat   PARMS      AQI      4.51156    81.5627    -0.10236   1.84312   -1.92930     1.53985     -0.54541    -1
+

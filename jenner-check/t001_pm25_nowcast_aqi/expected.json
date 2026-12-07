@@ -1,0 +1,19 @@
+{
+  "_captured_at": "2026-12-07T17:02:16.547606Z",
+  "_captured_run_id": "r_046369598f974f2c8d84512948d58b02",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.",
+    "NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 13 variables.",
+    "NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 15 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "_captured_at": "2026-12-07T17:02:22.058839Z",
+  "_captured_run_id": "r_759c3913d505492991d1f06955ec083d",
+  "status": "ok",
+  "exit_code": 0,
+  "log_contains": [
+    "NOTE: The data set WORK.HCMC_FULL_DATA has 31 observations and 10 variables.",
+    "NOTE: The data set WORK.LINEAR_EST has 1 observations and 11 variables."
+  ],
+  "log_does_not_contain": [
+    "ERROR:",
+    "[JENNER-ERROR"
+  ],
+  "diagnostics": {
+    "parse_warnings": [],
+    "runtime_warnings": []
+  }
+}

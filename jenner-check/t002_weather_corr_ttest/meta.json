@@ -1,0 +1,7 @@
+{
+  "bundle": "t002_weather_corr_ttest",
+  "source_file": "SAS codes/Team_project_G6_Ghayaas.sas",
+  "source_blob_sha": "5dd72b012cd9ec0ebafa51a78e91c585480c310d",
+  "source_commit": "57dcdea549b6180725bf619725567ded508ef62a",
+  "notes": "Daily aggregation, weather join, PROC CORR by year and the first five paired t-tests; PROC IMPORT replaced by 4 real days (96 hourly rows) and 4 weather rows read inline."
+}
