@@ -1,0 +1,163 @@
+                                                   The Jenner System                17:02 Monday, December 7, 2026     1
+
+--------------------------------- Year=2016 ----------------------------------
+                                                   The CORR Procedure
+
+      7  Variables:  Raw_Conc_ AQI      NowCast_Conc_ Avg_Temp Avg_Relative_Humidity Avg_Visibility Avg_Windspeed
+
+
+                                                   Simple Statistics
+
+              Variable                      N        Mean     Std Dev      Median     Minimum     Maximum
+
+              Raw_Conc_                     4    33.32500     6.26066    34.15000    25.40000    39.60000
+              AQI                           4    96.75000    14.72809    98.50000    78.00000   112.00000
+              NowCast_Conc_                 4    33.05000     6.85395    34.00000    24.20000    40.00000
+              Avg_Temp                      4    27.07500     0.78049    27.05000    26.40000    27.80000
+              Avg_Relative_Humidity         4    82.50000     5.50757    82.00000    77.00000    89.00000
+              Avg_Visibility                4     8.95000     0.41231     9.00000     8.50000     9.30000
+              Avg_Windspeed                 4     7.10000     1.56418     7.25000     5.20000     8.70000
+
+
+                                              Pearson Correlation Coefficients, N = 4
+                                                    Prob > |r| under H0: Rho=0
+
+                          Raw_Conc_           AQI  NowCast_Conc_      Avg_Temp  Avg_Relative_Humidity  Avg_Visibility  Avg_Windspeed
+
+Raw_Conc_                   1.00000       0.99892        0.99871       0.38218               -0.08845         0.25504       -0.69507
+                                           0.0011         0.0013        0.6178                 0.9115          0.7450         0.3049
+
+AQI                         0.99892       1.00000        0.99971       0.42264               -0.13355         0.29916       -0.66269
+                             0.0011                       0.0003        0.5774                 0.8664          0.7008         0.3373
+
+NowCast_Conc_               0.99871       0.99971        1.00000       0.42777               -0.13687         0.30078       -0.65822
+                             0.0013        0.0003                       0.5722                 0.8631          0.6992         0.3418
+
+Avg_Temp                    0.38218       0.42264        0.42777       1.00000               -0.94992         0.97885        0.39864
+                             0.6178        0.5774         0.5722                               0.0501          0.0211         0.6014
+
+Avg_Relative_Humidity      -0.08845      -0.13355       -0.13687      -0.94992                1.00000        -0.98349       -0.65004
+                             0.9115        0.8664         0.8631        0.0501                                 0.0165         0.3500
+
+Avg_Visibility              0.25504       0.29916        0.30078       0.97885               -0.98349         1.00000        0.50652
+                             0.7450        0.7008         0.6992        0.0211                 0.0165                         0.4935
+
+Avg_Windspeed              -0.69507      -0.66269       -0.65822       0.39864               -0.65004         0.50652        1.00000
+                             0.3049        0.3373         0.3418        0.6014                 0.3500          0.4935
+
+
+                                              Spearman Correlation Coefficients, N = 4
+                                                    Prob > |r| under H0: Rho=0
+
+                          Raw_Conc_           AQI  NowCast_Conc_      Avg_Temp  Avg_Relative_Humidity  Avg_Visibility  Avg_Windspeed
+
+Raw_Conc_                   1.00000       1.00000        1.00000       0.21082                0.00000         0.21082       -0.60000
+                                           <.0001         <.0001        0.7892                 1.0000          0.7892         0.4000
+
+AQI                         1.00000       1.00000        1.00000       0.21082                0.00000         0.21082       -0.60000
+                             <.0001                       <.0001        0.7892                 1.0000          0.7892         0.4000
+
+NowCast_Conc_               1.00000       1.00000        1.00000       0.21082                0.00000         0.21082       -0.60000
+                             <.0001        <.0001                       0.7892                 1.0000          0.7892         0.4000
+
+Avg_Temp                    0.21082       0.21082        0.21082       1.00000               -0.94868         0.88889        0.63246
+                             0.7892        0.7892         0.7892                               0.0513          0.1111         0.3675
+
+Avg_Relative_Humidity       0.00000       0.00000        0.00000      -0.94868                1.00000        -0.94868       -0.80000
+                             1.0000        1.0000         1.0000        0.0513                                 0.0513         0.2000
+
+Avg_Visibility              0.21082       0.21082        0.21082       0.88889               -0.94868         1.00000        0.63246
+                             0.7892        0.7892         0.7892        0.1111                 0.0513                         0.3675
+
+Avg_Windspeed              -0.60000      -0.60000       -0.60000       0.63246               -0.80000         0.63246        1.00000
+                             0.4000        0.4000         0.4000        0.3675                 0.2000          0.3675
+                                                   The Jenner System                17:02 Monday, December 7, 2026     2
+
+                                                  The TTEST Procedure
+                                              Difference:  Raw_Conc_ - AQI
+
+                                      N      Mean   Std Dev   Std Err   Minimum   Maximum
+                               --------  --------  --------  --------  --------  --------
+                                      4  -63.4250    8.4791    4.2396  -72.4000  -52.6000
+
+                                            95% CL Mean                  95% CL Std Dev
+                                   Mean     Lower     Upper   Std Dev     Lower     Upper
+                               --------  --------  --------  --------  --------  --------
+                               -63.4250  -76.9172  -49.9328    8.4791    4.8033   31.6149
+
+                                                    DF   t Value  Pr > |t|
+                                              --------  --------  --------
+                                                     3    -14.96    0.0006
+
+                                                   The Jenner System                17:02 Monday, December 7, 2026     3
+
+                                                  The TTEST Procedure
+                                         Difference:  Raw_Conc_ - NowCast_Conc_
+
+                                      N      Mean   Std Dev   Std Err   Minimum   Maximum
+                               --------  --------  --------  --------  --------  --------
+                                      4    0.2750    0.6801    0.3400   -0.4000    1.2000
+
+                                            95% CL Mean                  95% CL Std Dev
+                                   Mean     Lower     Upper   Std Dev     Lower     Upper
+                               --------  --------  --------  --------  --------  --------
+                                 0.2750   -0.8071    1.3571    0.6801    0.3853    2.5357
+
+                                                    DF   t Value  Pr > |t|
+                                              --------  --------  --------
+                                                     3      0.81    0.4779
+
+                                                   The Jenner System                17:02 Monday, December 7, 2026     4
+
+                                                  The TTEST Procedure
+                                           Difference:  Raw_Conc_ - Avg_Temp
+
+                                      N      Mean   Std Dev   Std Err   Minimum   Maximum
+                               --------  --------  --------  --------  --------  --------
+                                      4    6.2500    6.0058    3.0029   -1.0000   11.9000
+
+                                            95% CL Mean                  95% CL Std Dev
+                                   Mean     Lower     Upper   Std Dev     Lower     Upper
+                               --------  --------  --------  --------  --------  --------
+                                 6.2500   -3.3066   15.8066    6.0058    3.4022   22.3930
+
+                                                    DF   t Value  Pr > |t|
+                                              --------  --------  --------
+                                                     3      2.08    0.1288
+
+                                                   The Jenner System                17:02 Monday, December 7, 2026     5
+
+                                                  The TTEST Procedure
+                                     Difference:  Raw_Conc_ - Avg_Relative_Humidity
+
+                                      N      Mean   Std Dev   Std Err   Minimum   Maximum
+                               --------  --------  --------  --------  --------  --------
+                                      4  -49.1750    8.6965    4.3483  -59.6000  -39.4000
+
+                                            95% CL Mean                  95% CL Std Dev
+                                   Mean     Lower     Upper   Std Dev     Lower     Upper
+                               --------  --------  --------  --------  --------  --------
+                               -49.1750  -63.0131  -35.3369    8.6965    4.9265   32.4253
+
+                                                    DF   t Value  Pr > |t|
+                                              --------  --------  --------
+                                                     3    -11.31    0.0015
+
+                                                   The Jenner System                17:02 Monday, December 7, 2026     6
+
+                                                  The TTEST Procedure
+                                        Difference:  Raw_Conc_ - Avg_Visibility
+
+                                      N      Mean   Std Dev   Std Err   Minimum   Maximum
+                               --------  --------  --------  --------  --------  --------
+                                      4   24.3750    6.1684    3.0842   16.7000   30.3000
+
+                                            95% CL Mean                  95% CL Std Dev
+                                   Mean     Lower     Upper   Std Dev     Lower     Upper
+                               --------  --------  --------  --------  --------  --------
+                                24.3750   14.5597   34.1903    6.1684    3.4943   22.9992
+
+                                                    DF   t Value  Pr > |t|
+                                              --------  --------  --------
+                                                     3      7.90    0.0042
+

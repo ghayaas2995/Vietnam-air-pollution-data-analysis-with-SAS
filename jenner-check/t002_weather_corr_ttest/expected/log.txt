@@ -1,0 +1,648 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          * Sample of the December 2016 file (Dec 1-4, rows 2-97 of HoChiMinhCity_PM2.5_2016_12_MTD.csv) read inline instead of PROC IMPORT*;
+5          data HCMC_2016_12;
+6            infile datalines dsd truncover;
+7            length Site $16 Parameter $16 Date__LT_ $19 AQI_Category 8 Conc__Unit $5 Duration $4 QC_Name $5;
+8            input Site $ Parameter $ Date__LT_ $ Year Month Day Hour AQI AQI_Category _24_hr__Midpoint_Avg__Conc_ Raw_Conc_ Conc__Unit $ Duration $ QC_Name $;
+9          datalines;
+106        ;
+107        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: Processing inline DATALINES (96 lines)
+
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+108
+109        * Sample of the weather file (Dec 1-4, 2016) read inline instead of PROC IMPORT*;
+110        data HCMC_ALLWEATHER_MERGED;
+111          infile datalines dsd truncover;
+112          length Atm_Pressure_sealevel $1 Total_rainfall_snowmelt $1;
+113          input Day Month Year Avg_Temp Max_Temp Min_Temp Atm_Pressure_sealevel $ Avg_Relative_Humidity Total_rainfall_snowmelt $ Avg_Visibility Avg_Windspeed Max_Windspeed;
+114        datalines;
+119        ;
+120        run;
+NOTE: DATA WORK.HCMC_ALLWEATHER_MERGED
+
+NOTE: Processing inline DATALINES (4 lines)
+
+NOTE: The data set WORK.HCMC_ALLWEATHER_MERGED has 4 observations and 12 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+121
+122        * deleting 985 raw conc values*;
+123
+124        data hcmc_2016_12;
+125        set hcmc_2016_12;
+126        if raw_conc_ >900 then  raw_conc_=.;
+127        if qc_name = 'Inval' then qc_name = '';
+128        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+129
+130        * back filling values for raw_conc and treating qc_name*;
+131        * sorting to make sure the values are in order*;
+132
+133        proc sort data=hcmc_2016_12;
+134        by date__lt_;
+135        run;
+NOTE: PROC SORT data=WORK.HCMC_2016_12
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: PROC SORT statement used.
+136
+137        DATA hcmc_2016_12;
+138        	SET hcmc_2016_12;
+139        	RETAIN _Raw_Conc_;
+140
+141        	IF NOT MISSING(Raw_Conc_) THEN
+142        		_Raw_Conc_=Raw_Conc_;
+143        	ELSE
+144        		Raw_Conc_=_Raw_Conc_;
+145        	DROP _Raw_Conc_;
+146        	RETAIN _YEAR;
+147
+148        	if qc_name ='' then qc_name ='Valid';
+149        	run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: Variable _YEAR is uninitialized.
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+150        ********************************************************************************************************************************;
+151
+152        * Deleting 24 hour mid point conc column and calculate now cast conc column*;
+153
+154        data hcmc_2016_12;
+155        set hcmc_2016_12 (Drop= _24_hr__Midpoint_Avg__Conc_);
+156        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+157
+158        data hcmc_2016_12;
+159        	array conc{0:11} _temporary_;
+160        	set hcmc_2016_12 ;
+161        	by Date__LT_;
+162        	conc{11}=conc{10};
+163        	conc{10}=conc{9};
+164        	conc{9}=conc{8};
+165        	conc{8}=conc{7};
+166        	conc{7}=conc{6};
+167        	conc{6}=conc{5};
+168        	conc{5}=conc{4};
+169        	conc{4}=conc{3};
+170        	conc{3}=conc{2};
+171        	conc{2}=conc{1};
+172        	conc{1}=conc{0};
+173        	conc{0}=Raw_conc_;
+174        	c_min=min(of conc{*});
+175        	c_max=max(of conc{*});
+176        	weight_factor=c_min/c_max;
+177
+178        	if weight_factor<0.5 then
+179        		weight_factor=0.5;
+180        	sum_product=0;
+181        	weight_sum=0;
+182
+183        	do i=0 to 11;
+184
+185        		if conc{i}='.' then
+186        			continue;
+187        		sum_product=sum_product+conc{i}*(weight_factor**(i));
+188        		weight_sum=weight_sum+(weight_factor**(i));
+189        	end;
+190        	NowCast_Conc_=sum_product/weight_sum;
+191        	NowCast_Conc_=Round(NowCast_Conc_, 0.1);
+192        	drop c_max c_min i weight_factor weight_sum sum_product;
+193
+194        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      66 at 187:26   66 at 187:34   11 at 190:27
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+195
+196        * Re calculating AQI values*;
+197
+198        DATA hcmc_2016_12;
+199        	SET hcmc_2016_12;
+200        	if (NowCast_Conc_>=0 and NowCast_Conc_<12.1) then
+201        		AQI=round(((NowCast_Conc_-0)/(12))*(50-0)+0);
+202
+203        	if (NowCast_Conc_>=12.1 and NowCast_Conc_<35.5) then
+204        		AQI=round(((NowCast_Conc_-12.1)/(35.4-12.1))*(100-51)+51);
+205
+206        	if (NowCast_Conc_>=35.5 and NowCast_Conc_<55.5) then
+207        		AQI=round(((NowCast_Conc_-35.5)/(55.4-35.5))*(150-101)+101);
+208
+209        	if (NowCast_Conc_>=55.5 and NowCast_Conc_<150.5) then
+210        		AQI=round(((NowCast_Conc_-55.5)/(150.4-55.5))*(200-151)+151);
+211
+212        	if (NowCast_Conc_>=150.5 and NowCast_Conc_<250.5) then
+213        		AQI=round(((NowCast_Conc_-150.5)/(250.4-150.5))*(300-201)+201);
+214
+215        	if (NowCast_Conc_>=250.5 and NowCast_Conc_<350.5) then
+216        		AQI=round(((NowCast_Conc_-250.5)/(350.4-250.5))*(400-301)+301);
+217
+218        	if (NowCast_Conc_>=350.5 and NowCast_Conc_<500.5) then
+219        		AQI=round(((NowCast_Conc_-350.5)/(500.4-350.5))*(500-401)+0);
+220        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      11 at 200:40   11 at 203:43   11 at 206:43   11 at 209:43   11 at 212:44   11 at 215:44   11 at 218:44
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+221
+222        /* creating a new column Aqi_Category_Corrected*/;
+223
+224        DATA hcmc_2016_12;
+225        	SET hcmc_2016_12;
+226
+227        	LENGTH AQI_Category_Corrected $30.;
+228
+229        	IF AQI_CATEGORY=1 THEN
+230        		AQI_CATEGORY_CORRECTED='Good';
+231
+232        	IF AQI_CATEGORY=2 THEN
+233        		AQI_CATEGORY_CORRECTED='Moderate';
+234
+235        	IF AQI_CATEGORY=3 THEN
+236        		AQI_CATEGORY_CORRECTED='Unhealthy for Sensitive Groups';
+237
+238        	IF AQI_CATEGORY=4 THEN
+239        		AQI_CATEGORY_CORRECTED='Unhealthy';
+240
+241        	IF AQI_CATEGORY=5 THEN
+242        		AQI_CATEGORY_CORRECTED='Very Unhealthy';
+243
+244        	IF AQI_CATEGORY=6 THEN
+245        		AQI_CATEGORY_CORRECTED='Hazarodus';
+246        RUN;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+247
+248        /* Now removing old 'AQI_Category' column and renaming 'AQI_Category_Corrected' to 'AQI_Category'*/
+249        DATA hcmc_2016_12 (DROP=AQI_Category);
+250        	SET hcmc_2016_12;
+251        RUN;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+252
+253        DATA hcmc_2016_12 (RENAME=(AQI_Category_Corrected=AQI_Category));
+254        	SET hcmc_2016_12;
+255
+256        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+257
+258        ********************************************************************************************************************************;
+259        * one month of data in this sample, so the concatenation of the monthly datasets reduces to one*;
+260        data HCMC_merged;
+261        set hcmc_2016_12;
+262        by date__lt_;
+263        run;
+NOTE: DATA WORK.HCMC_MERGED
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+264
+265        * COnverting all invalid values to nan to treat*;
+266        data hcmc_merged;
+267        set hcmc_merged;
+268        if Qc_name = "Inval" or qc_name = 'Missi' then
+269        raw_conc_ = .;
+270
+271        if Qc_name = "Inval" or qc_name = 'Missi' then
+272        NowCast_Conc_ = .;
+273
+274        if Qc_name = "Inval" or qc_name = 'Missi' then
+275        AQI = .;
+276
+277        if Qc_name = "Inval" or qc_name = 'Missi' then
+278        AQI_Category= '';
+279
+280        if AQI_Category = 'N/A' then AQI_Category = '';
+281        run;
+NOTE: DATA WORK.HCMC_MERGED
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_MERGED.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+282
+283        proc sort data=hcmc_merged;
+284        by date__lt_;
+285        run;
+NOTE: PROC SORT data=WORK.HCMC_MERGED
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_MERGED.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: PROC SORT statement used.
+286
+287        DATA hcmc_merged;
+288        	SET hcmc_merged;
+289        	RETAIN _Raw_Conc_;
+290
+291        	IF NOT MISSING(Raw_Conc_) THEN
+292        		_Raw_Conc_=Raw_Conc_;
+293        	ELSE
+294        		Raw_Conc_=_Raw_Conc_;
+295        	DROP _Raw_Conc_;
+296        	RETAIN _YEAR;
+297        	run;
+NOTE: DATA WORK.HCMC_MERGED
+
+NOTE: Variable _YEAR is uninitialized.
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_MERGED.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+298
+299        data hcmc_merged;
+300        	array conc{0:11} _temporary_;
+301        	set hcmc_merged ;
+302        	by Date__LT_;
+303        	conc{11}=conc{10};
+304        	conc{10}=conc{9};
+305        	conc{9}=conc{8};
+306        	conc{8}=conc{7};
+307        	conc{7}=conc{6};
+308        	conc{6}=conc{5};
+309        	conc{5}=conc{4};
+310        	conc{4}=conc{3};
+311        	conc{3}=conc{2};
+312        	conc{2}=conc{1};
+313        	conc{1}=conc{0};
+314        	conc{0}=Raw_conc_;
+315        	c_min=min(of conc{*});
+316        	c_max=max(of conc{*});
+317        	weight_factor=c_min/c_max;
+318
+319        	if weight_factor<0.5 then
+320        		weight_factor=0.5;
+321        	sum_product=0;
+322        	weight_sum=0;
+323
+324        	do i=0 to 11;
+325
+326        		if conc{i}='.' then
+327        			continue;
+328        		sum_product=sum_product+conc{i}*(weight_factor**(i));
+329        		weight_sum=weight_sum+(weight_factor**(i));
+330        	end;
+331        	NowCast_Conc_=sum_product/weight_sum;
+332        	NowCast_Conc_=Round(NowCast_Conc_, 0.1);
+333        	drop c_max c_min i weight_factor weight_sum sum_product;
+334
+335        run;
+NOTE: DATA WORK.HCMC_MERGED
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      66 at 328:26   66 at 328:34   11 at 331:27
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_MERGED.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+336
+337        * Re calculating AQI values*;
+338
+339        DATA hcmc_merged;
+340        	SET hcmc_merged;
+341        	if (NowCast_Conc_>=0 and NowCast_Conc_<12.1) then
+342        		AQI=round(((NowCast_Conc_-0)/(12))*(50-0)+0);
+343
+344        	if (NowCast_Conc_>=12.1 and NowCast_Conc_<35.5) then
+345        		AQI=round(((NowCast_Conc_-12.1)/(35.4-12.1))*(100-51)+51);
+346
+347        	if (NowCast_Conc_>=35.5 and NowCast_Conc_<55.5) then
+348        		AQI=round(((NowCast_Conc_-35.5)/(55.4-35.5))*(150-101)+101);
+349
+350        	if (NowCast_Conc_>=55.5 and NowCast_Conc_<150.5) then
+351        		AQI=round(((NowCast_Conc_-55.5)/(150.4-55.5))*(200-151)+151);
+352
+353        	if (NowCast_Conc_>=150.5 and NowCast_Conc_<250.5) then
+354        		AQI=round(((NowCast_Conc_-150.5)/(250.4-150.5))*(300-201)+201);
+355
+356        	if (NowCast_Conc_>=250.5 and NowCast_Conc_<350.5) then
+357        		AQI=round(((NowCast_Conc_-250.5)/(350.4-250.5))*(400-301)+301);
+358
+359        	if (NowCast_Conc_>=350.5 and NowCast_Conc_<500.5) then
+360        		AQI=round(((NowCast_Conc_-350.5)/(500.4-350.5))*(500-401)+0);
+361        run;
+NOTE: DATA WORK.HCMC_MERGED
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      11 at 341:40   11 at 344:43   11 at 347:43   11 at 350:43   11 at 353:44   11 at 356:44   11 at 359:44
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_MERGED.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+362
+363        /* creating a new column Aqi_Category_Corrected*/;
+364
+365        DATA hcmc_merged;
+366        	SET hcmc_merged;
+367
+368        	IF AQI_CATEGORY='' THEN
+369        		DO;
+370
+371        			IF AQI >=0 AND AQI <=50 THEN
+372        				AQI_CATEGORY='Good';
+373
+374        			IF AQI >=51 AND AQI <=100 THEN
+375        				AQI_CATEGORY='Moderate';
+376
+377        			IF AQI >=101 AND AQI <=150 THEN
+378        				AQI_CATEGORY='Unhealthy for Sensitive Groups';
+379
+380        			IF AQI >=151 AND AQI <=200 THEN
+381        				AQI_CATEGORY='Unhealthy';
+382
+383        			IF AQI >=201 AND AQI <=300 THEN
+384        				AQI_CATEGORY='Very Unhealthy';
+385
+386        			IF AQI >=301 AND AQI <=500 THEN
+387        				AQI_CATEGORY='Hazardous';
+388        		END;
+389        RUN;
+NOTE: DATA WORK.HCMC_MERGED
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_MERGED.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+390        ********************************************************************************************************************************;
+391
+392        * Since all wrong values have been treated, we can change 'Inval' and 'Missi' in QC_Name to 'Valid';
+393
+394        data hcmc_merged;
+395        set hcmc_merged;
+396
+397        if qc_name='Inval' or qc_name ='Missi' then qc_Name = 'Valid';
+398        run;
+NOTE: DATA WORK.HCMC_MERGED
+
+
+NOTE: There were 96 observations read from the data set WORK.HCMC_MERGED.
+NOTE: The data set WORK.HCMC_MERGED has 96 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+399
+400        data hcmc_allweather_merged;
+401        set hcmc_allweather_merged (drop= Atm_Pressure_sealevel Total_rainfall_snowmelt );
+402        run;
+NOTE: DATA WORK.HCMC_ALLWEATHER_MERGED
+
+
+NOTE: There were 4 observations read from the data set WORK.HCMC_ALLWEATHER_MERGED.
+NOTE: The data set WORK.HCMC_ALLWEATHER_MERGED has 4 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+403
+404        * Make the previous air pollution data of HCMC city as daily by taking average values of day*;
+405
+406        PROC SQL;
+407        CREATE TABLE WORK.hcmc_merged_daily
+408        AS
+409        SELECT
+410        DISTINCT HCMC_MERGED.Site, HCMC_MERGED.Parameter, HCMC_MERGED.Year, HCMC_MERGED.Month, HCMC_MERGED.Day, AVG(HCMC_MERGED.AQI)
+411        AS AQI, AVG(HCMC_MERGED.Raw_Conc_)
+412        AS Raw_Conc_, HCMC_MERGED.Conc__Unit, HCMC_MERGED.Duration, HCMC_MERGED.QC_Name, AVG(HCMC_MERGED.NowCast_Conc_)
+413        AS NowCast_Conc_, MIN(HCMC_MERGED.AQI_Category)
+414        AS AQI_Category
+415        FROM WORK.HCMC_MERGED HCMC_MERGED
+416        GROUP BY HCMC_MERGED.Year, HCMC_MERGED.Month, HCMC_MERGED.Day;
+417        QUIT;
+NOTE: PROC SQL 
+
+NOTE: The query requires remerging summary statistics back with the original data.
+NOTE: Table WORK.HCMC_MERGED_DAILY created, with 5 rows and 12 columns.
+NOTE: PROC SQL statement used.
+418
+419        * Merging the pollution dataset with the new all weather dataset*;
+420
+421        proc sql;
+422        create table HCMC_FULL_DATA as
+423        select A.*, B.Avg_Temp, B.Max_Temp, B.Min_Temp, B.Avg_Relative_Humidity, B.Avg_Visibility, B.Avg_Windspeed, B.Max_Windspeed
+424        from hcmc_merged_daily A, hcmc_allweather_merged B
+425        where A.year=B.year and A.month=B.month and A.day=B.day
+426        group by A.Year, A.Month, A.Day;
+427        quit;
+NOTE: PROC SQL 
+
+NOTE: Table WORK.HCMC_FULL_DATA created, with 4 rows and 19 columns.
+NOTE: PROC SQL statement used.
+428
+429        * Rounding off the high decimal values*;
+430
+431        data hcmc_full_data;
+432        set hcmc_full_data;
+433        aqi = round(aqi,1);
+434        raw_conc_ = round(raw_conc_ ,0.1);
+435        nowcast_conc_ = round(nowcast_conc_, 0.1);
+436        run;
+NOTE: DATA WORK.HCMC_FULL_DATA
+
+
+NOTE: There were 4 observations read from the data set WORK.HCMC_FULL_DATA.
+NOTE: The data set WORK.HCMC_FULL_DATA has 4 observations and 19 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+437
+438        ********************************************************************************************************************************;
+439        ********************************************************************************************************************************;
+440        									* CORRELATION ANALYSIS WITH EXTERNAL DATASETS*
+441        ********************************************************************************************************************************;
+442        ********************************************************************************************************************************;
+443        * 2.	Use external dataset and determine the correlation of temperature, atmospheric pressure, humidity, visibility,
+444        and wind speed with the air pollution of HCMC city. Explain how air pollution impacts all other weather parameters.;
+445
+446        *Performing correlatoin analysis on the whole dataset to answer this question*;
+447
+448        proc sort data=WORK.HCMC_FULL_DATA out=Work.SortTempTableSorted;
+449        	by Year;
+450        run;
+NOTE: PROC SORT data=WORK.HCMC_FULL_DATA
+
+NOTE: There were 4 observations read from the data set WORK.HCMC_FULL_DATA.
+NOTE: The data set WORK.SORTTEMPTABLESORTED has 4 observations and 19 variables.
+NOTE: PROC SORT statement used.
+451
+452        proc corr data=Work.SortTempTableSorted pearson spearman outp=work.Corr_stats
+453        		plots=matrix(histogram);
+454        	var Raw_Conc_ AQI NowCast_Conc_ Avg_Temp Avg_Relative_Humidity Avg_Visibility
+455        		Avg_Windspeed;
+456        	by Year;
+457        run;
+NOTE: PROC CORR data=WORK.SORTTEMPTABLESORTED
+
+NOTE: The data set WORK.CORR_STATS has 10 observations and 10 variables.
+458
+459        proc delete data=Work.SortTempTableSorted;
+460        run;
+NOTE: PROC DELETE datasets=Work.SortTempTableSorted
+
+NOTE: Deleting WORK.SORTTEMPTABLESORTED (memtype=DATA).
+461
+462
+463        * 1. H0 = There is no correlation between raw_conc and AQI in population
+464        	 Ha = There is correlation between raw_conc and AQI in population
+465        	 		( sample correlation coefficient 'r' = 98.82%)*;
+466
+467        proc ttest data= hcmc_full_data h0=0 sides=2 alpha=0.05;
+468        paired raw_conc_* AQI;
+469        run;
+NOTE: PROC TTEST data=WORK.HCMC_FULL_DATA
+
+NOTE: PROC TTEST statement used.
+470
+471        * Result:
+472        - P value less than 0.05 means that, we REJECT NULL HYPOTHESIS, we have correlation between raw_conc and AQI values in population
+473        - t value = -78.84 implies we have very strong evidence in rejecting null hypothesis.
+474        - As raw_conc increases, the AQI value also increases
+475        ********************************************************************************************************************************;
+476
+477        * 2. H0 = There is no correlation between raw_conc and NowCast_Conc_ in population
+478        	 Ha = There is correlation between raw_conc and NowCast_Conc_ in population
+479        	 		( sample correlation coefficient 'r' = 99.8%)*;
+480
+481        proc ttest data= hcmc_full_data h0=0 sides=2 alpha=0.05;
+482        paired raw_conc_* NowCast_Conc_;
+483        run;
+NOTE: PROC TTEST data=WORK.HCMC_FULL_DATA
+
+NOTE: PROC TTEST statement used.
+484
+485        * Result:
+486        - P value is 0.6072 = 60.72% means that, we ACCEPT NULL HYPOTHESIS, we do not have correlation between raw_conc and Now cast values in population
+487        - t value = -0.52 implies we have very weak evidence in rejecting null hypothesis.
+488        - The increase in the magnitude of raw_conc values does not increase magnitude of Now_Cast_Conc. This is also true for the reason that now cast
+489         is a 12 hour average of raw conc values. (Ex. raw cast value of 500 does not produce the corresponding now cast value of 500)
+490        ********************************************************************************************************************************;
+491
+492        * 3. H0 = There is no correlation between raw_conc and Temperature in population
+493        	 Ha = There is correlation between raw_conc and Temperature in population
+494        	 		( sample correlation coefficient 'r' = 0.15%)*;
+495
+496        proc ttest data= hcmc_full_data h0=0 sides=2 alpha=0.05;
+497        paired raw_conc_* Avg_Temp;
+498        run;
+NOTE: PROC TTEST data=WORK.HCMC_FULL_DATA
+
+NOTE: PROC TTEST statement used.
+499
+500        * Result:
+501        - P value less than 0.05 means that, we ACCEPT ALTERNATE HYPOTHESIS, we have correlation between raw_conc and Temperature values in population
+502        - t value = 8.62 implies we have strong evidence in rejecting null hypothesis.
+503        - Increase in temperature is affected with increase in raw_conc (PM 2.5 pollutant)
+504        ********************************************************************************************************************************;
+505
+506        * 4. H0 = There is no correlation between raw_conc and Humidity in population
+507        	 Ha = There is correlation between raw_conc and Humidity in population
+508        	 		( sample correlation coefficient 'r' = 0.27%)*;
+509
+510        proc ttest data= hcmc_full_data h0=0 sides=2 alpha=0.05;
+511        paired raw_conc_* Avg_relative_humidity;
+512        run;
+NOTE: PROC TTEST data=WORK.HCMC_FULL_DATA
+
+NOTE: PROC TTEST statement used.
+513
+514        * Result:
+515        - P value less than 0.05 means that, we ACCEPT ALTERNATE HYPOTHESIS, we have correlation between raw_conc and Humidity values in population
+516        - t value = -41.77 implies we have very strong evidence in rejecting null hypothesis.
+517        - Increase in Humidity is affected with increase in raw_conc (PM 2.5 pollutant)
+518        ********************************************************************************************************************************;
+519
+520        * 5. H0 = There is no correlation between raw_conc and Visibility in population
+521        	 Ha = There is correlation between raw_conc and Visibility in population
+522        	 		( sample correlation coefficient 'r' = -47%)*;
+523
+524        proc ttest data= hcmc_full_data h0=0 sides=2 alpha=0.05;
+525        paired raw_conc_* Avg_visibility;
+526        run;
+NOTE: PROC TTEST data=WORK.HCMC_FULL_DATA
+
+NOTE: PROC TTEST statement used.
+527
+528        * Result:
+529        - P value less than 0.05 means that, we ACCEPT ALTERNATE HYPOTHESIS, we have correlation between raw_conc and Visibility values in population
+530        - t value = 30.22 implies we have very strong evidence in rejecting null hypothesis.
+531        - Visibility is inversely correlated with PM 2.5 pollutant(because r=-47%). That is, higher pollution implies lesser visibility
+532        ********************************************************************************************************************************;

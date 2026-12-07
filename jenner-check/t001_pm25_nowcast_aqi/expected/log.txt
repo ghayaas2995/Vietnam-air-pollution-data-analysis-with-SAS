@@ -1,0 +1,267 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          * Sample of the first CSV (rows 495-544 of HoChiMinhCity_PM2.5_2016_12_MTD.csv) read inline instead of PROC IMPORT*;
+5          data HCMC_2016_12;
+6            infile datalines dsd truncover;
+7            length Site $16 Parameter $16 Date__LT_ $19 AQI_Category 8 Conc__Unit $5 Duration $4 QC_Name $5;
+8            input Site $ Parameter $ Date__LT_ $ Year Month Day Hour AQI AQI_Category _24_hr__Midpoint_Avg__Conc_ Raw_Conc_ Conc__Unit $ Duration $ QC_Name $;
+9          datalines;
+60         ;
+61         run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: Processing inline DATALINES (50 lines)
+
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+62
+63         * CLEANING 2016 MONTH DATASET*;
+64         ********************************************************************************************************************************;
+65
+66         * lets first explore contents and means of this dataset*;
+67
+68         proc contents data=HCMC_2016_12;
+69         run;
+NOTE: PROC CONTENTS data=WORK.HCMC_2016_12
+
+70
+71         * Exploring all the numeric variables with proc means procedure*;
+72
+73         PROC MEANS DATA=HCMC_2016_12 n nmiss mean median min max skewness kurtosis std mode range;
+74         VAR _numeric_;
+75         RUN;
+NOTE: PROC MEANS
+NOTE: PROC MEANS statement used.
+76
+77         * Exploring Character variables*;
+78
+79         proc freq data=HCMC_2016_12 order=freq ;
+80         table _char_ ;
+81         run;
+NOTE: PROC FREQ
+NOTE: PROC FREQ statement used.
+82
+83         * Issues:-
+84         2 values in raw conc = 985 and those 2 values 'Inval' in QC_name variable.
+85         Convert AQI category variable from numerical to categorical
+86         delete 24 hour mid point conc column and add now cast conc column*;
+87
+88         * deleting 985 raw conc values*;
+89
+90         data hcmc_2016_12;
+91         set hcmc_2016_12;
+92         if raw_conc_ >900 then  raw_conc_=.;
+93         if qc_name = 'Inval' then qc_name = '';
+94         run;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+95
+96         * back filling values for raw_conc and treating qc_name*;
+97         * sorting to make sure the values are in order*;
+98
+99         proc sort data=hcmc_2016_12;
+100        by date__lt_;
+101        run;
+NOTE: PROC SORT data=WORK.HCMC_2016_12
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: PROC SORT statement used.
+102
+103        DATA hcmc_2016_12;
+104        	SET hcmc_2016_12;
+105        	RETAIN _Raw_Conc_;
+106
+107        	IF NOT MISSING(Raw_Conc_) THEN
+108        		_Raw_Conc_=Raw_Conc_;
+109        	ELSE
+110        		Raw_Conc_=_Raw_Conc_;
+111        	DROP _Raw_Conc_;
+112        	RETAIN _YEAR;
+113
+114        	if qc_name ='' then qc_name ='Valid';
+115        	run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: Variable _YEAR is uninitialized.
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+116        ********************************************************************************************************************************;
+117
+118        * Deleting 24 hour mid point conc column and calculate now cast conc column*;
+119
+120        data hcmc_2016_12;
+121        set hcmc_2016_12 (Drop= _24_hr__Midpoint_Avg__Conc_);
+122        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 13 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+123
+124        data hcmc_2016_12;
+125        	array conc{0:11} _temporary_;
+126        	set hcmc_2016_12 ;
+127        	by Date__LT_;
+128        	conc{11}=conc{10};
+129        	conc{10}=conc{9};
+130        	conc{9}=conc{8};
+131        	conc{8}=conc{7};
+132        	conc{7}=conc{6};
+133        	conc{6}=conc{5};
+134        	conc{5}=conc{4};
+135        	conc{4}=conc{3};
+136        	conc{3}=conc{2};
+137        	conc{2}=conc{1};
+138        	conc{1}=conc{0};
+139        	conc{0}=Raw_conc_;
+140        	c_min=min(of conc{*});
+141        	c_max=max(of conc{*});
+142        	weight_factor=c_min/c_max;
+143
+144        	if weight_factor<0.5 then
+145        		weight_factor=0.5;
+146        	sum_product=0;
+147        	weight_sum=0;
+148
+149        	do i=0 to 11;
+150
+151        		if conc{i}='.' then
+152        			continue;
+153        		sum_product=sum_product+conc{i}*(weight_factor**(i));
+154        		weight_sum=weight_sum+(weight_factor**(i));
+155        	end;
+156        	NowCast_Conc_=sum_product/weight_sum;
+157        	NowCast_Conc_=Round(NowCast_Conc_, 0.1);
+158        	drop c_max c_min i weight_factor weight_sum sum_product;
+159
+160        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: Character values have been converted to numeric values at the places given by: (Line):(Column).
+NOTE: Missing values were generated as a result of performing an operation on missing values.
+      Each place is given by: (Number of times) at (Line):(Column).
+      66 at 153:26   66 at 153:34   11 at 156:27
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+161
+162        * Re calculating AQI values*;
+163
+164        DATA hcmc_2016_12;
+165        	SET hcmc_2016_12;
+166        	if (NowCast_Conc_>=0 and NowCast_Conc_<12.1) then
+167        		AQI=round(((NowCast_Conc_-0)/(12))*(50-0)+0);
+168
+169        	if (NowCast_Conc_>=12.1 and NowCast_Conc_<35.5) then
+170        		AQI=round(((NowCast_Conc_-12.1)/(35.4-12.1))*(100-51)+51);
+171
+172        	if (NowCast_Conc_>=35.5 and NowCast_Conc_<55.5) then
+173        		AQI=round(((NowCast_Conc_-35.5)/(55.4-35.5))*(150-101)+101);
+174
+175        	if (NowCast_Conc_>=55.5 and NowCast_Conc_<150.5) then
+176        		AQI=round(((NowCast_Conc_-55.5)/(150.4-55.5))*(200-151)+151);
+177
+178        	if (NowCast_Conc_>=150.5 and NowCast_Conc_<250.5) then
+179        		AQI=round(((NowCast_Conc_-150.5)/(250.4-150.5))*(300-201)+201);
+180
+181        	if (NowCast_Conc_>=250.5 and NowCast_Conc_<350.5) then
+182        		AQI=round(((NowCast_Conc_-250.5)/(350.4-250.5))*(400-301)+301);
+183
+184        	if (NowCast_Conc_>=350.5 and NowCast_Conc_<500.5) then
+185        		AQI=round(((NowCast_Conc_-350.5)/(500.4-350.5))*(500-401)+0);
+186        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+NOTE: A missing value is less than every number, so comparisons were true for missing
+      values. To leave them out, write "not missing(x) and" before the comparison.
+      Each place is given by: (Number of times) at (Line):(Column).
+      11 at 166:40   11 at 169:43   11 at 172:43   11 at 175:43   11 at 178:44   11 at 181:44   11 at 184:44
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+187
+188        /* creating a new column Aqi_Category_Corrected*/;
+189
+190        DATA hcmc_2016_12;
+191        	SET hcmc_2016_12;
+192
+193        	LENGTH AQI_Category_Corrected $30.;
+194
+195        	IF AQI_CATEGORY=1 THEN
+196        		AQI_CATEGORY_CORRECTED='Good';
+197
+198        	IF AQI_CATEGORY=2 THEN
+199        		AQI_CATEGORY_CORRECTED='Moderate';
+200
+201        	IF AQI_CATEGORY=3 THEN
+202        		AQI_CATEGORY_CORRECTED='Unhealthy for Sensitive Groups';
+203
+204        	IF AQI_CATEGORY=4 THEN
+205        		AQI_CATEGORY_CORRECTED='Unhealthy';
+206
+207        	IF AQI_CATEGORY=5 THEN
+208        		AQI_CATEGORY_CORRECTED='Very Unhealthy';
+209
+210        	IF AQI_CATEGORY=6 THEN
+211        		AQI_CATEGORY_CORRECTED='Hazarodus';
+212        RUN;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 15 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+213
+214        /* Now removing old 'AQI_Category' column and renaming 'AQI_Category_Corrected' to 'AQI_Category'*/
+215        DATA hcmc_2016_12 (DROP=AQI_Category);
+216        	SET hcmc_2016_12;
+217        RUN;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+218
+219        DATA hcmc_2016_12 (RENAME=(AQI_Category_Corrected=AQI_Category));
+220        	SET hcmc_2016_12;
+221
+222        run;
+NOTE: DATA WORK.HCMC_2016_12
+
+
+NOTE: There were 50 observations read from the data set WORK.HCMC_2016_12.
+NOTE: The data set WORK.HCMC_2016_12 has 50 observations and 14 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+223
+224        ********************************************************************************************************************************;

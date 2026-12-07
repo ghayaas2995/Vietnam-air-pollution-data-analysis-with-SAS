@@ -1,0 +1,52 @@
+1          /* cap input rows for the captured run */
+2          options obs=100;
+NOTE: Option OBS changed to 100.
+3
+4          * Daily table (December 2016): the shape of HCMC_FULL_DATA after the PROC SQL merge and rounding steps, entered inline*;
+5          data HCMC_FULL_DATA;
+6            infile datalines dsd truncover;
+7            input Year Month Day AQI Raw_Conc_ NowCast_Conc_ Avg_Temp Avg_Relative_Humidity Avg_Visibility Avg_Windspeed;
+8          datalines;
+40         ;
+41         run;
+NOTE: DATA WORK.HCMC_FULL_DATA
+
+NOTE: Processing inline DATALINES (31 lines)
+
+NOTE: The data set WORK.HCMC_FULL_DATA has 31 observations and 10 variables.
+NOTE: DATA elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds
+42
+43         												* LINEAR MODEL*
+44         ********************************************************************************************************************************;
+45         ********************************************************************************************************************************;
+46
+47         * Dependent variable: AQI. independent features selected by modelling all features into linear model and selecting
+48         most affecting features Raw_Conc_ NowCast_Conc_ Avg_Temp Avg_Visibility Avg_Windspeed:;
+49
+50         												* LINEAR MODEL*
+51         ********************************************************************************************************************************;
+52         ********************************************************************************************************************************;
+53
+54         * Dependent variable: AQI. independent features selected by modelling all features into linear model and selecting
+55         most affecting features Raw_Conc_ NowCast_Conc_ Avg_Temp Avg_Visibility Avg_Windspeed:;
+56
+57         proc reg data=WORK.HCMC_FULL_DATA alpha=0.05 plots(only)=(diagnostics residuals
+58         		observedbypredicted) outest=linear_est;
+59         AQI_hat: model AQI=Raw_Conc_ NowCast_Conc_ Avg_Temp Avg_Visibility Avg_Windspeed /;
+60         	run;
+61         quit;
+NOTE: PROC REG data=WORK.HCMC_FULL_DATA
+
+NOTE: The data set WORK.LINEAR_EST has 1 observations and 11 variables.
+62
+63         proc print data= linear_est;
+64         run;
+NOTE: PROC PRINT data=WORK.LINEAR_EST
+
+
+NOTE: There were 1 observations read from the data set WORK.LINEAR_EST.
+NOTE: PROC PRINT elapsed:
+  wall  0.00 seconds
+  cpu   0.00 seconds

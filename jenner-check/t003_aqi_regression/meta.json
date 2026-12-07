@@ -1,0 +1,7 @@
+{
+  "bundle": "t003_aqi_regression",
+  "source_file": "SAS codes/Team_project_G6_Ghayaas.sas",
+  "source_blob_sha": "5dd72b012cd9ec0ebafa51a78e91c585480c310d",
+  "source_commit": "57dcdea549b6180725bf619725567ded508ef62a",
+  "notes": "PROC REG of AQI on concentration and weather; the daily table is entered inline (31 days, December 2016, values derived from the repo CSVs)."
+}
